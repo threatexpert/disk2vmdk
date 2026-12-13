@@ -18,9 +18,25 @@ README in [English](./README_en.md) 、 [中文](./README.md)
   - 使用方法很简单，把d2vagent放在远程主机上，配置密码后启动监听TCP端口。本地用disk2vmdk的远程模式和它通讯，在disk2vmdk的磁盘列表中右键，点“远程磁盘”，输入远程主机的IP端口和密码，接下来的操作就与本地模式无差别了。
   - 如果目标主机由于防火墙策列，很难开放端口，在存在RDP远程桌面访问方式的情况下，可以考虑搭配使用另一款工具[SooRDP](../../../SooRDP)，基于RDP通道来连接d2vagent。
 
+### 编译 Windows ARM64 版本
+
+在 VS2019 中安装 MSVC v142 ARM64 生成工具、ARM64 版 ATL 和 MFC，以及 Windows 10 SDK（已用 10.0.19041.0 验证）。ARM64 的 Debug 和 Release 均使用 v142，无需 XP 工具集。
+
+在 VS2019 开发人员 PowerShell 中进入仓库根目录，依次执行以下命令。两个解决方案共用同一份 zstd 静态库。
+
+```powershell
+msbuild disk2vmdk.sln /m /p:Configuration=Release /p:Platform=ARM64
+msbuild agent.sln /m /p:Configuration=Release /p:Platform=ARM64
+.\BuildRelease.ps1 -Platform ARM64
+```
+
+程序生成在 `build\ARM64\Release`。最后一条命令可选，会将程序整理到带时间戳的发布目录。打包脚本不带参数时仍只打包 Win32 和 x64。
+
+在 ARM64 设备上直接启动 `disk2vmdk_arm64.exe`，远程模式使用 `d2vagent_arm64.exe`。辅助工具包括 `vsscopy_arm64.exe` 和 `bootdump_arm64.exe`。后者保留 EFI 文件、MBR 和 VBR 提取功能。由于内置 WinRing0 驱动仅适用于 x86/x64，ARM64 版不支持 `-biosdump`。
+
 ### 其他
 
-- 编译问题
+- 编译 Win32 和 x64 版本
   - VS2019，另外安装勾选组件“对VS2017(v141工具的C++ Windows XP支持)”、“MSVC v140 - VS2015 C++生成工具”、“适用于最新v142生成工具的C++ MFC（x86和x64）”
 
 - 生成的镜像文件的只读属性问题

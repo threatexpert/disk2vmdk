@@ -8,7 +8,7 @@ if errorlevel 1 exit /b 1
 "%TEMP%\disk2vmdk-progress.exe"
 ```
 
-Run with both x86 and x64 compiler environments. Do not define `NDEBUG`:
+Build for x86, x64 or ARM64 and run on a matching host. Do not define `NDEBUG`:
 these tests use assertions. They exercise the same header used by the GUI
 and CLI, without opening disks or creating snapshots.
 
@@ -19,15 +19,16 @@ still requires an integration test; these tests do not certify image contents.
 
 # Unicode image paths and VMDK descriptors
 
-Build the actual writer together with the path test using the same `v140_xp`
-toolset as the application. In a Visual Studio developer command prompt:
+Build the writer and path test with the application toolset (`v140_xp` on Win32/x64
+and `v142` on ARM64). In a Visual Studio developer command prompt:
 
 ```bat
 msbuild tests\VDiskWriterPathTests.vcxproj /p:Configuration=Release /p:Platform=Win32
 msbuild tests\VDiskWriterPathTests.vcxproj /p:Configuration=Release /p:Platform=x64
+msbuild tests\VDiskWriterPathTests.vcxproj /p:Configuration=Release /p:Platform=ARM64
 ```
 
-Executables are placed in `build\tests\Win32` and `build\tests\x64`.
+Executables are placed in `build\tests\<Platform>`.
 Run each executable with the absolute path to a **fresh, empty directory** as its
 only argument. It creates 12 small VMDK/VHD/VDI fixtures and `expected.raw` there.
 It checks ASCII paths, Chinese directories, Chinese filenames with spaces, and

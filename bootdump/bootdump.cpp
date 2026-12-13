@@ -12,11 +12,13 @@
 #include <fstream>
 #include "../core/json.hpp"
 #include "File.h"
+#ifdef _PHYSICAL_MEMORY_SUPPORT
 #include "OlsApi.h"
 #include "OlsIoctl.h"
 #include "OlsDll.h"
 #include "Driver.h"
 #include "ring0drv.h"
+#endif
 
 using json = nlohmann::ordered_json;
 										   
@@ -287,6 +289,7 @@ int dump_mbr(json& disk)
 	return 0;
 }
 
+#ifdef _PHYSICAL_MEMORY_SUPPORT
 bool dump_BiosFirmware2(LPCWSTR outdir, DWORD rom_size, void **data)
 {
 	bool result = false;
@@ -380,6 +383,7 @@ int dump_BiosFirmware(json& j)
 	DeleteFileW(drvfileX64.c_str());
 	return j["result"] ? 0 : -1;
 }
+#endif
 
 int wmain(int argc, wchar_t* argv[])
 {
@@ -388,7 +392,12 @@ int wmain(int argc, wchar_t* argv[])
 	int a;
 	for (a = 1; a < argc; a++) {
 		if (_wcsicmp(argv[a], L"-biosdump") == 0) {
+#ifndef _PHYSICAL_MEMORY_SUPPORT
+			fprintf(stderr, "ERROR: -biosdump is unavailable on ARM64.\n");
+			return 1;
+#else
 			flag_biosdump = TRUE;
+#endif
 		}
 		else if (a+1 == argc){
 			outdir = argv[a];	//output-dir必需是最后一个参数
@@ -397,7 +406,11 @@ int wmain(int argc, wchar_t* argv[])
 
 	if (!outdir)
 	{
+#ifndef _PHYSICAL_MEMORY_SUPPORT
+		wprintf(L"Usage: bootdump_arm64.exe <output-dir>\n");
+#else
 		wprintf(L"Usage: bootdump.exe <-biosdump> <output-dir>\n");
+#endif
 		return 1;
 	}
 
@@ -460,13 +473,15 @@ int wmain(int argc, wchar_t* argv[])
 		}
 	}
 
-	if (flag_biosdump) {
-		dump_BiosFirmware(jHDs["biosdump"]);
-	}
-	else {
+	if (!flag_biosdump) {
 		jHDs["biosdump"]["result"] = false;
 		jHDs["biosdump"]["error"] = "ignored";
 	}
+#ifdef _PHYSICAL_MEMORY_SUPPORT
+	else {
+		dump_BiosFirmware(jHDs["biosdump"]);
+	}
+#endif
 
 	std::ofstream savejson;
 	savejson.open(basedir + L"boot.json");

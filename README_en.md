@@ -18,9 +18,25 @@ README in [English](./README_en.md) 、 [中文](./README.md)
 - The usage is very simple. Put d2vagent on the remote host, configure the password and start listening on the TCP port. Use disk2vmdk's remote mode to communicate with it locally. Right-click in the disk list of disk2vmdk, click "Load remote disks", enter the IP port and password of the remote host, and the following operations are no different from the local mode.
 - If the target host is difficult to open ports due to firewall policies, if there is an RDP remote desktop access method, you can consider using another tool [SooRDP](../../../SooRDP) to connect to d2vagent based on the RDP channel.
 
+### Building for Windows ARM64
+
+Install the MSVC v142 ARM64 build tools, ARM64 ATL and MFC, and the Windows 10 SDK in Visual Studio 2019. The build was verified with SDK 10.0.19041.0. Both Debug and Release use v142 on ARM64 and do not require the XP toolset.
+
+Run these commands in order from the repository root in a VS2019 Developer PowerShell. Both solutions share the same zstd static library.
+
+```powershell
+msbuild disk2vmdk.sln /m /p:Configuration=Release /p:Platform=ARM64
+msbuild agent.sln /m /p:Configuration=Release /p:Platform=ARM64
+.\BuildRelease.ps1 -Platform ARM64
+```
+
+The executables are in `build\ARM64\Release`. The optional last command packages them in a timestamped release directory. Running the packaging script without arguments still packages Win32 and x64 only.
+
+Launch `disk2vmdk_arm64.exe` directly on Windows ARM64. Use `d2vagent_arm64.exe` for remote mode. The package also includes `vsscopy_arm64.exe` and `bootdump_arm64.exe`. The latter retains EFI file, MBR and VBR extraction. The `-biosdump` option is unavailable on ARM64 because the bundled WinRing0 drivers target x86 and x64.
+
 ### Others
 
-- Compilation problem
+- Building Win32 and x64
 - For VS2019, install and check the components "C++ Windows XP support for VS2017 (v141 tools)", "MSVC v140 - VS2015 C++ build tools", "C++ MFC for the latest v142 build tools (x86 and x64)"
 
 - Read-only attribute problem of the generated image file

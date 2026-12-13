@@ -1,44 +1,35 @@
-<#
-”√Õæ£∫…˙≥…∑¢≤º∞Ê°£
-◊¢“‚£∫–Ë“™∞—π§≥Ã∂º“‘release∑Ω Ω±‡“ÎÕÍ≥…∫Û£¨‘Ÿ÷¥––’‚∏ˆΩ≈±æ°£
+Ôªø<#
+Áî®ÈÄîÔºöÁîüÊàêÂèëÂ∏ÉÁâà„ÄÇ
+Ê≥®ÊÑèÔºöÈúÄË¶ÅÊääÂ∑•Á®ãÈÉΩ‰ª•releaseÊñπÂºèÁºñËØëÂÆåÊàêÂêéÔºåÂÜçÊâßË°åËøô‰∏™ËÑöÊú¨„ÄÇ
 #>
 
+param(
+    [ValidateSet('Win32', 'x64', 'ARM64')]
+    [string[]]$Platform = @('Win32', 'x64')
+)
+
 $ErrorActionPreference = "Stop"
+$releaseDir = Join-Path $PSScriptRoot ("Release-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$suffixes = @{ Win32 = ''; x64 = '_x64'; ARM64 = '_arm64' }
 
-try{
-
-$ts = (Get-Date).ToString("yyyyMMdd-HHmmss")
-$scriptDir = split-path -parent $MyInvocation.MyCommand.Definition
-$releaseDir = join-path $scriptDir ("Release" + "-$ts")
-
-$dirs = @(
-"$releaseDir",
-"$releaseDir\tools",
-"$releaseDir\disk2vmdk")
-
-Write-Host "øΩ±¥Œƒº˛..."
-
-foreach ($i in $dirs) {
-   mkdir $i | Out-Null
+foreach ($folder in 'disk2vmdk', 'tools') {
+    New-Item -ItemType Directory -Path (Join-Path $releaseDir $folder) | Out-Null
 }
 
-Copy-Item "$scriptDir\build\Win32\Release\disk2vmdk.exe" -Destination "$releaseDir\disk2vmdk\" 
-Copy-Item "$scriptDir\build\x64\Release\disk2vmdk_x64.exe" -Destination "$releaseDir\disk2vmdk\" 
-Copy-Item "$scriptDir\build\Win32\Release\d2vagent.exe" -Destination "$releaseDir\disk2vmdk\" 
-Copy-Item "$scriptDir\build\x64\Release\d2vagent_x64.exe" -Destination "$releaseDir\disk2vmdk\" 
-
-Copy-Item "$scriptDir\build\Win32\Release\bootdump.exe" -Destination "$releaseDir\tools\bootdump.exe" 
-Copy-Item "$scriptDir\build\x64\Release\bootdump_x64.exe" -Destination "$releaseDir\tools\bootdump_x64.exe" 
-Copy-Item "$scriptDir\build\Win32\Release\vsscopy.exe" -Destination "$releaseDir\tools\vsscopy.exe" 
-Copy-Item "$scriptDir\build\x64\Release\vsscopy_x64.exe" -Destination "$releaseDir\tools\vsscopy_x64.exe" 
-
-Write-Host "ÕÍ≥…"
-
-}
-catch{
-  $error[0].Exception
-  $_ |select -expandproperty invocationinfo
+foreach ($arch in $Platform) {
+    $source = Join-Path $PSScriptRoot "build\$arch\Release"
+    $suffix = $suffixes[$arch]
+    foreach ($name in 'disk2vmdk', 'd2vagent') {
+        Copy-Item -LiteralPath "$source\$name$suffix.exe" -Destination "$releaseDir\disk2vmdk"
+    }
+    foreach ($name in 'bootdump', 'vsscopy') {
+        Copy-Item -LiteralPath "$source\$name$suffix.exe" -Destination "$releaseDir\tools"
+    }
 }
 
-Write-Host "∞¥»Œ“‚º¸ÕÀ≥ˆ..."
-cmd /c pause | Out-Null
+Write-Host $releaseDir
+
+if (!$PSBoundParameters.ContainsKey("Platform")) {
+    Write-Host "Êåâ‰ªªÊÑèÈîÆÈÄÄÂá∫..."
+    cmd /c pause | Out-Null
+}
